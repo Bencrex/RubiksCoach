@@ -167,19 +167,23 @@ export class CubeController {
     console.error(error);
   }
 
+  async getCurrentCubeData(): Promise<string> {
+    this.twistyPlayer.pause();
+    await this.moveQueue;
+    const model = this.twistyPlayer.experimentalModel;
+    model.catchUpMove.set({ move: null, amount: 0 });
+    const pattern = await model.currentPattern.get();
+    this.twistyPlayer.pause();
+    return cubePatternToData(pattern);
+  }
+
   async saveCurrentCubeState() {
     if (this.busy) return;
     this.setBusy(true);
     this.twistyPlayer.pause();
     try {
       // Include all move buttons pressed before Save, even during a fast burst.
-      await this.moveQueue;
-      const model = this.twistyPlayer.experimentalModel;
-      model.catchUpMove.set({ move: null, amount: 0 });
-      const pattern = await model.currentPattern.get();
-      // A pending Play action can finish while we await the model snapshot.
-      this.twistyPlayer.pause();
-      const data = cubePatternToData(pattern);
+      const data = await this.getCurrentCubeData();
       const response = await fetch(new URL("./api/save-cube-state", document.baseURI), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -199,6 +203,35 @@ export class CubeController {
     }
   }
 
+  private async applyStateData(text: string) {
+    await this.moveQueue;
+    const pattern = await cubeDataToPattern(text);
+    const setup = pattern.experimentalToTransformation();
+    if (!setup) throw new Error("Der Startzustand konnte nicht umgewandelt werden.");
+
+    this.twistyPlayer.pause();
+    this.clearHighlight();
+    this.twistyPlayer.experimentalModel.catchUpMove.set({ move: null, amount: 0 });
+    this.twistyPlayer.alg = "";
+    // Moves are applied to this custom start state, including manual input.
+    this.twistyPlayer.experimentalModel.setupTransformation.set(setup);
+    this.twistyPlayer.jumpToStart();
+    await this.twistyPlayer.experimentalModel.currentPattern.get();
+  }
+
+  async loadStateFromData(text: string) {
+    this.setBusy(true);
+    this.updateState({ error: false, status: "Übernehme die eingegebenen Farben …" });
+    try {
+      await this.applyStateData(text);
+      this.updateState({ status: "Dein eingegebener Würfelzustand wurde übernommen." });
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
   async loadStateFromFile() {
     this.setBusy(true);
     this.updateState({ error: false, status: "Lade Startzustand aus data.txt …" });
@@ -210,18 +243,7 @@ export class CubeController {
       if (!response.ok) {
         throw new Error(`data.txt konnte nicht geladen werden (HTTP ${response.status}).`);
       }
-      const pattern = await cubeDataToPattern(await response.text());
-      const setup = pattern.experimentalToTransformation();
-      if (!setup) throw new Error("Der Startzustand konnte nicht umgewandelt werden.");
-
-      this.twistyPlayer.pause();
-      this.clearHighlight();
-      this.twistyPlayer.experimentalModel.catchUpMove.set({ move: null, amount: 0 });
-      this.twistyPlayer.alg = "";
-      // cubing.js 0.66.1 exposes custom start states through this experimental
-      // model property. Moves in `alg` are then applied to the imported state.
-      this.twistyPlayer.experimentalModel.setupTransformation.set(setup);
-      this.twistyPlayer.jumpToStart();
+      await this.applyStateData(await response.text());
       this.updateState({ status: "Startzustand aus data.txt geladen." });
     } catch (error) {
       this.showError(error);
