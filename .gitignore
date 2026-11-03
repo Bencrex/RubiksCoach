@@ -1,0 +1,38 @@
+# Abhängigkeiten und Build-Ergebnisse
+node_modules/
+dist/
+.vite/
+.vite-temp/
+*.tsbuildinfo
+
+# Testberichte und Tool-Caches
+coverage/
+.nyc_output/
+.eslintcache
+.stylelintcache
+
+# Logs
+logs/
+*.log
+
+# Lokale Umgebungsvariablen (Vorlagen bleiben versionierbar)
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+!.env.*.template
+
+# Lokal gespeicherter Würfelzustand
+/src/data.txt
+/src/Saved.txt
+/src/Saved.txt.tmp
+
+# Editor- und Betriebssystemdateien
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
