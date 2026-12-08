@@ -1,0 +1,11 @@
+/* App-wide signature colors. All step explanations use these same tokens. */
+:root {
+  --coach-accent: #98ffe6;
+  --coach-explanation-text: #e6fff7;
+  --coach-explanation-label: #b6e9df;
+  --coach-explanation-muted: #8db4b1;
+  --coach-explanation-cursor: #a1ffe7;
+  --coach-explanation-border: #87dcd333;
+  --coach-explanation-background: radial-gradient(ellipse at 5% 0%, #29645e35, transparent 70%), linear-gradient(140deg, #17282b, #1d2228);
+  --coach-explanation-shadow: inset 0 1px 0 #c2fff40a, 0 12px 35px #0000001f;
+}

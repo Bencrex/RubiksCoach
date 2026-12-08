@@ -24,6 +24,7 @@ export class CubeController {
   focusedPiece: { orbit: PieceOrbit; piece: number } | null = null;
   private busy = true;
   private moveQueue: Promise<void> = Promise.resolve();
+  private destroyed = false;
 
   constructor(twistyPlayer: TwistyPlayer, onStateChange: (state: CubeUIState) => void) {
     this.twistyPlayer = twistyPlayer;
@@ -47,8 +48,28 @@ export class CubeController {
   }
 
   destroy() {
+    this.destroyed = true;
     this.controlsObserver?.disconnect();
     this.twistyPlayer.pause();
+  }
+
+  // The explanation renders its own goal cube. Freeze this player while
+  // keeping its setup, timeline, camera, and existing focus untouched.
+  async presentExplanation(present: () => Promise<void>) {
+    if (this.busy || this.destroyed) return;
+    this.setBusy(true);
+    const playback = this.twistyPlayer.experimentalModel.playingInfo.get();
+    this.twistyPlayer.pause();
+    try {
+      await this.moveQueue;
+      this.twistyPlayer.pause();
+      await present();
+    } finally {
+      if (!this.destroyed) {
+        if ((await playback).playing) this.twistyPlayer.play();
+        this.setBusy(false);
+      }
+    }
   }
 
   private updateState(patch: Partial<CubeUIState>) {

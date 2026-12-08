@@ -8,7 +8,7 @@ export default defineConfig({
   // cubing.js resolves its search worker relative to the original module URL.
   // Keep those modules intact in development so scrambling can load the worker.
   optimizeDeps: { exclude: ["cubing"] },
-  server: { host: "127.0.0.1", port: 1234, strictPort: true },
+  server: { host: "0.0.0.0", port: 1234, strictPort: true },
   preview: { host: "127.0.0.1", port: 1234, strictPort: true },
   build: {
     outDir: "dist/web",
