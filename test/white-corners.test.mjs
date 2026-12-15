@@ -43,8 +43,8 @@ test("types the requested text before showing the goal, then restores the cube",
   assert.deepEqual(events[completed], ["complete", WHITE_CORNERS_SENTENCES[0]]);
   assert.ok(completed < goal && goal < restore);
   assert.equal(events.slice(0, goal).filter(([name, value]) => name === "sound" && value).length, 1);
-  assert.equal(events.filter(([name, value]) => name === "pulse" && value).length, 3);
-  assert.equal(events.slice(goal, restore).filter(([name]) => name === "wait").reduce((ms, [, duration]) => ms + duration, 0), 4140);
+  assert.equal(events.filter(([name, value]) => name === "pulse" && value).length, 6);
+  assert.equal(events.slice(goal, restore).filter(([name]) => name === "wait").reduce((ms, [, duration]) => ms + duration, 0), 6000);
   assert.deepEqual(events.at(-2), ["sound", false]);
   assert.deepEqual(events.at(-1), ["restore", undefined]);
 });

@@ -4,8 +4,13 @@
   import type { TwistyAlgViewer, TwistyPlayer } from "cubing/twisty";
   import { CubeController, initialCubeUIState } from "./cube-controller.js";
   import WhiteCorners from "./Cube_Solution_Steps/White Corners/WhiteCorners.svelte";
+  import type { WhiteCornersResume } from "./Cube_Solution_Steps/White Corners/white-corners.js";
 
-  let { data, onedit }: { data: string; onedit: (data: string) => void } = $props();
+  let { data, resume, onedit }: {
+    data: string;
+    resume?: WhiteCornersResume;
+    onedit: (data: string, checkpoint?: WhiteCornersResume) => void;
+  } = $props();
   let player: TwistyPlayer;
   let algViewer: TwistyAlgViewer;
   let controller = $state.raw<CubeController>();
@@ -34,11 +39,11 @@
     };
   });
 
-  async function editState() {
+  async function editState(checkpoint?: WhiteCornersResume) {
     if (!controller || uiState.busy) return;
     controller.setBusy(true);
     try {
-      onedit(await controller.getCurrentCubeData());
+      onedit(await controller.getCurrentCubeData(), checkpoint);
     } catch (error) {
       controller.showError(error);
     } finally {
@@ -54,7 +59,7 @@
     <p>Ziehe am Würfel, um ihn von allen Seiten anzusehen.</p>
   </div>
   <button id="edit-cube" type="button" disabled={uiState.busy} onclick={() => void editState()}>Farben im 2D-Raster bearbeiten</button>
-  <WhiteCorners {controller} disabled={uiState.busy}>
+  <WhiteCorners {controller} {resume} disabled={uiState.busy} onedit={() => void editState("right-check")}>
     <twisty-player bind:this={player} id="main-player" viewer-link="none"></twisty-player>
   </WhiteCorners>
   <fieldset id="move-controls" disabled={uiState.busy} aria-describedby="move-help">

@@ -1,9 +1,11 @@
 <script lang="ts">
   import CubeEditor from "./CubeEditor.svelte";
   import CubeViewer from "./CubeViewer.svelte";
+  import type { WhiteCornersResume } from "./Cube_Solution_Steps/White Corners/white-corners.js";
 
   let data = $state<string | undefined>();
   let view = $state<"entry" | "viewer">("entry");
+  let resume = $state<WhiteCornersResume>();
 </script>
 
 <main>
@@ -11,6 +13,6 @@
   {#if view === "entry"}
     <CubeEditor {data} oncomplete={(nextData) => { data = nextData; view = "viewer"; }} />
   {:else if data}
-    <CubeViewer {data} onedit={(nextData) => { data = nextData; view = "entry"; }} />
+    <CubeViewer {data} {resume} onedit={(nextData, checkpoint) => { data = nextData; resume = checkpoint; view = "entry"; }} />
   {/if}
 </main>

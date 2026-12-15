@@ -1,5 +1,6 @@
-import type { KPuzzle } from "cubing/kpuzzle";
+import type { KPattern, KPuzzle } from "cubing/kpuzzle";
 import type { TwistyPlayerConfig } from "cubing/twisty";
+import { STICKER_PULSE_TIMING } from "../../shared/cube-animation/sticker-pulse.ts";
 import { abortableDelay, playExplanationText, type ExplanationTextHooks } from "../../shared/step-explanation/typewriter.ts";
 
 export const WHITE_CORNERS_SENTENCES = [
@@ -7,6 +8,39 @@ export const WHITE_CORNERS_SENTENCES = [
 ] as const;
 
 type GoalMask = Exclude<TwistyPlayerConfig["experimentalStickeringMaskOrbits"], string | undefined>;
+
+export type WhiteCornersResume = "right-check";
+
+// Match the centers rather than assuming that input was entered upright.
+// White is underneath, yellow above, and green in front for both algorithms.
+export function orientWhiteCornersPractice(pattern: KPattern): KPattern {
+  const target = [5, 3, 2, 1, 4, 0];
+  const queue = [pattern];
+  const seen = new Set<string>();
+  for (let index = 0; index < queue.length; index++) {
+    const candidate = queue[index];
+    const centers = candidate.patternData.CENTERS.pieces;
+    const key = centers.join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (centers.every((piece, i) => piece === target[i])) return candidate;
+    queue.push(candidate.applyMove("x"), candidate.applyMove("y"));
+  }
+  throw new Error("Der Würfel konnte nicht an den Mittelsteinen ausgerichtet werden.");
+}
+
+export function whiteCornersPracticeMask(kpuzzle: KPuzzle, centersOnly = false): GoalMask {
+  return {
+    orbits: Object.fromEntries(kpuzzle.definition.orbits.map((orbit) => [orbit.orbitName, {
+      pieces: Array.from({ length: orbit.numPieces }, () => ({
+        facelets: Array.from({ length: orbit.orbitName === "CENTERS" ? 1 : orbit.numOrientations }, () => ({
+          mask: centersOnly && orbit.orbitName !== "CENTERS" ? "dim" : "regular",
+          hintMask: "invisible",
+        })),
+      })),
+    }])),
+  };
+}
 
 // Masks address solved piece identities. Keep every sticker of the first
 // layer colored, not just its white stickers. "ignored" is neutral gray.
@@ -55,13 +89,13 @@ export async function playWhiteCornersExplanation(
     signal.throwIfAborted();
     await hooks.showGoal();
     signal.throwIfAborted();
-    // Three pulses over 4.14 seconds (15% longer). All colored first-layer
+    // Six faster pulses over six seconds. All colored first-layer
     // stickers pulse together; the two gray layers remain steady.
-    for (let pulse = 0; pulse < 3; pulse++) {
+    for (let pulse = 0; pulse < 6; pulse++) {
       hooks.pulse(false);
-      await wait(1035, signal);
+      await wait(STICKER_PULSE_TIMING.bright, signal);
       if (!reducedMotion) hooks.pulse(true);
-      await wait(345, signal);
+      await wait(STICKER_PULSE_TIMING.dimmed, signal);
     }
     hooks.pulse(false);
     hooks.restore();

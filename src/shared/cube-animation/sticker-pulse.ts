@@ -1,6 +1,8 @@
 import type { Color, Mesh, MeshBasicMaterial, Object3D } from "three";
 
 export const STICKER_PULSE_BRIGHTNESS = 0.7;
+// Shared by every blinking phase so they all run at the same speed.
+export const STICKER_PULSE_TIMING = { bright: 750, dimmed: 250 } as const;
 
 // cubing.js's built-in "dim" palette uses different brightness ratios for
 // white, red, green, etc. Clone the regular sticker materials of this preview
