@@ -29,6 +29,7 @@
   let playing = $state(false);
   let round = $state(1);
   let repeating = $state(false);
+  let continuationSeconds = $state(0);
   let success = $state(false);
   let resumeStarted = false;
   let choose: ((answer: "continue" | "edit") => void) | undefined;
@@ -85,6 +86,16 @@
 
   async function narrate(sentences: readonly string[], signal: AbortSignal) {
     await playExplanationText(textHooks(), signal, { sentences, reducedMotion });
+  }
+
+  async function waitForContinuation(signal: AbortSignal) {
+    try {
+      for (let seconds = 5; seconds > 0; seconds--) {
+        signal.throwIfAborted();
+        continuationSeconds = seconds;
+        await abortableDelay(1000, signal);
+      }
+    } finally { continuationSeconds = 0; }
   }
 
   async function waitForAction(nextAction: Action, signal: AbortSignal) {
@@ -174,6 +185,7 @@
     try {
       await createAlgorithmPlayback(player, { hand, mode: "first", signal, onCue: read, onProgress: (next) => { round = next; } });
     } finally { playing = false; }
+    await waitForContinuation(signal);
     await narrate([
       "Wir wiederholen den Algorithmus fünf Mal.",
       "Danach sieht der Würfel wieder wie am Anfang aus.",
@@ -192,6 +204,7 @@
     if (!app || disabled || active) return;
     active = true;
     goalVisible = lessonVisible = success = false;
+    continuationSeconds = 0;
     action = "none";
     hand = "right";
     visibleText = announcement = "";
@@ -247,8 +260,13 @@
             "Dafür musst du den Zauberwürfel wie in der Grafik ausrichten.",
             "Orientiere dich dabei an den Mittelsteinen.",
           ], run.signal);
+          read("Richte den Zauberwürfel wie in der Grafik aus. Orientiere dich dabei an den Mittelsteinen.");
           // Same cadence as the goal view; five pulses keep the centers blinking for five seconds.
           await pulsePlayer(lesson, run.signal, 5);
+          // Keep the instruction visible and allow time to finish and assess the orientation.
+          await abortableDelay(5000, run.signal);
+          // Extend the pause by five seconds and show when the lesson will continue.
+          await waitForContinuation(run.signal);
           lesson.experimentalStickeringMaskOrbits = whiteCornersPracticeMask(kpuzzle);
           await narrate([
             "Wir fangen mit dem Rechtshandalgorithmus an. Dieser beinhaltet vier Drehungen.",
@@ -284,6 +302,7 @@
       aborter = undefined;
       choose = undefined;
       goalVisible = lessonVisible = playing = success = false;
+      continuationSeconds = 0;
       action = "none";
       active = false;
       if (!editRequested && trigger?.isConnected && document.activeElement === document.body && !document.hidden) trigger.focus({ preventScroll: true });
@@ -312,7 +331,13 @@
     {#if goalVisible}<p class="goal-caption" aria-hidden="true"><span></span> DEIN ZIEL · ERSTE SCHICHT</p>{/if}
     {#if lessonVisible}
       <p class="orientation-caption">Weiß unten · Gelb oben · Grün vorne</p>
-      {#if playing}<p class="practice-progress" role="status">{repeating ? `Wiederholung ${round} von 5` : "Erster Durchlauf · langsam"}</p>{/if}
+      {#if continuationSeconds > 0}
+        <div class="continuation-countdown" role="timer" aria-label={`Fortsetzung in ${continuationSeconds} Sekunden`}>
+          <span>Fortsetzung in:</span>
+          <strong>{continuationSeconds}</strong>
+        </div>
+      {/if}
+      {#if playing && repeating}<p class="practice-progress" role="status">Wiederholung {round} von 5</p>{/if}
       {#if action === "first" || action === "repeat"}
         <div class="practice-overlay">
           <button class="primary-button" id="practice-start" type="button" onclick={() => choose?.("continue")}>
@@ -362,6 +387,8 @@
   .goal-visible .goal-cube { visibility: visible; opacity: 1; }
   .lesson-visible .goal-cube { visibility: visible; opacity: 1; pointer-events: auto; }
   .orientation-caption { position: absolute; top: 0; left: 0; right: 0; margin: 0.6rem 0; z-index: 2; text-align: center; color: #b6e9df; font-size: 0.72rem; pointer-events: none; }
+  .continuation-countdown { position: absolute; top: 2.1rem; right: 0.7rem; z-index: 2; display: grid; justify-items: center; gap: 0.1rem; padding: 0.35rem 0.5rem; border-radius: 0.4rem; background: #192221cc; color: #b6d4cf; font-size: 0.65rem; line-height: 1.4; pointer-events: none; }
+  .continuation-countdown strong { color: #e6fff7; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .practice-progress { position: absolute; left: 0; right: 0; bottom: 3.2rem; z-index: 2; margin: 0; text-align: center; color: #e6fff7; font-size: 0.75rem; pointer-events: none; }
   .practice-overlay { position: absolute; inset: 2.4rem 0 3rem; z-index: 3; display: grid; place-items: center; background: #19222188; border-radius: 12px; }
   .practice-overlay button { min-width: 0; max-width: calc(100% - 2rem); box-shadow: 0 8px 30px #0006; }

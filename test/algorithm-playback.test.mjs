@@ -8,7 +8,7 @@ const kpuzzle = await cube3x3x3.kpuzzle();
 const scrambled = kpuzzle.defaultPattern().applyAlg("F R U2 B' L D2 R'");
 
 for (const hand of ["right", "left"]) {
-  test(`${hand}: one slow round plus five faster rounds restores an arbitrary cube`, () => {
+  test(`${hand}: one introductory round plus five gently accelerating rounds restores an arbitrary cube`, () => {
     const first = buildAlgorithmPlaybackPlan(hand, "first");
     const repeat = buildAlgorithmPlaybackPlan(hand, "repeat");
     assert.equal(first.cues.length, 4);
@@ -16,12 +16,29 @@ for (const hand of ["right", "left"]) {
     assert.deepEqual(first.cues.map(({ move }) => move), hand === "right" ? ["R", "U", "R'", "U'"] : ["L'", "U'", "L", "U"]);
     assert.ok(scrambled.applyAlg(first.algorithm).applyAlg(repeat.algorithm).isIdentical(scrambled));
     assert.equal(first.duration, 12000);
-    assert.equal(repeat.duration, 22000);
+    assert.equal(repeat.duration, 52500);
     for (const plan of [first, repeat]) {
       for (const cue of plan.cues) {
         assert.ok(cue.start < cue.moveStart && cue.moveStart < cue.moveEnd && cue.moveEnd < cue.end);
       }
       for (let i = 1; i < plan.timeline.length; i++) assert.equal(plan.timeline[i - 1].end, plan.timeline[i].start);
+    }
+  });
+
+  test(`${hand}: repetitions start at the introductory pace and gradually shorten from 12 to 9 seconds`, () => {
+    const first = buildAlgorithmPlaybackPlan(hand, "first");
+    const repeat = buildAlgorithmPlaybackPlan(hand, "repeat");
+    const expectedDurations = [12000, 11250, 10500, 9750, 9000];
+    for (let round = 1; round <= repeat.rounds; round++) {
+      const cues = repeat.cues.filter((cue) => cue.round === round);
+      assert.equal(cues.at(-1).end - cues[0].start, expectedDurations[round - 1]);
+      const scale = expectedDurations[round - 1] / first.duration;
+      cues.forEach((cue, index) => {
+        const introductoryCue = first.cues[index];
+        assert.equal(cue.moveStart - cue.start, (introductoryCue.moveStart - introductoryCue.start) * scale);
+        assert.equal(cue.moveEnd - cue.moveStart, (introductoryCue.moveEnd - introductoryCue.moveStart) * scale);
+        assert.equal(cue.end - cue.moveEnd, (introductoryCue.end - introductoryCue.moveEnd) * scale);
+      });
     }
   });
 }
@@ -32,7 +49,8 @@ test("cue boundaries and rewinding select the correct instruction and round", ()
     assert.equal(cueIndexAtTimestamp(cues, cues[i].start), i);
     assert.equal(cueIndexAtTimestamp(cues, cues[i].end - 0.1), i);
   }
-  assert.equal(cues[cueIndexAtTimestamp(cues, 15000)].round, 4);
+  const fourthRoundStart = cues.find((cue) => cue.round === 4).start;
+  assert.equal(cues[cueIndexAtTimestamp(cues, fourthRoundStart)].round, 4);
   assert.equal(cues[cueIndexAtTimestamp(cues, 100)].round, 1);
 });
 

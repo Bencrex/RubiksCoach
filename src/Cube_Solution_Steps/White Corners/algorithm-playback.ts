@@ -37,16 +37,14 @@ const MOVES = {
   ],
 } as const;
 
-const TIMING = {
-  first: { cue: 1000, move: 1400, gap: 600 },
-  repeat: { cue: 300, move: 600, gap: 200 },
-} as const;
+const TIMING = { cue: 1000, move: 1400, gap: 600 } as const;
+const REPEAT_ROUNDS = 5;
+const FINAL_REPEAT_DURATION_SCALE = 0.75;
 
 // Native pauses put each instruction before its move. Text and animation
 // share this timeline, including when the user pauses, steps, or rewinds.
 export function buildAlgorithmPlaybackPlan(hand: AlgorithmHand, mode: AlgorithmPlaybackMode) {
-  const timing = TIMING[mode];
-  const rounds = mode === "first" ? 1 : 5;
+  const rounds = mode === "first" ? 1 : REPEAT_ROUNDS;
   const cues: AlgorithmPlaybackCue[] = [];
   const timeline: { animLeaf: Move | Pause; start: ExperimentalMillisecondTimestamp; end: ExperimentalMillisecondTimestamp }[] = [];
   const tokens: string[] = [];
@@ -57,13 +55,16 @@ export function buildAlgorithmPlaybackPlan(hand: AlgorithmHand, mode: AlgorithmP
     timestamp += duration;
   };
   for (let round = 1; round <= rounds; round++) {
+    // Start at the introductory pace and shorten each round evenly, from 12 to 9 seconds.
+    // Scale reading time, movement, and the following pause together to keep the rhythm.
+    const scale = mode === "first" ? 1 : 1 - (1 - FINAL_REPEAT_DURATION_SCALE) * (round - 1) / (rounds - 1);
     for (const instruction of MOVES[hand]) {
       const start = timestamp;
-      append(new Pause(), timing.cue);
+      append(new Pause(), TIMING.cue * scale);
       const moveStart = timestamp;
-      append(new Move(instruction.move), timing.move);
+      append(new Move(instruction.move), TIMING.move * scale);
       const moveEnd = timestamp;
-      append(new Pause(), timing.gap);
+      append(new Pause(), TIMING.gap * scale);
       cues.push({ ...instruction, round, start, moveStart, moveEnd, end: timestamp });
     }
   }
