@@ -341,7 +341,7 @@
       {#if action === "first" || action === "repeat"}
         <div class="practice-overlay">
           <button class="primary-button" id="practice-start" type="button" onclick={() => choose?.("continue")}>
-            {action === "repeat" ? "Fünf Mal wiederholen" : hand === "right" ? "Züge mitmachen" : "Starte Algorithmus"}
+            {action === "repeat" ? "Fünf Mal wiederholen" : "Züge mitmachen"}
           </button>
         </div>
       {/if}
